@@ -36,7 +36,7 @@ Not used: MRMS radar (D10; costly GRIB processing), soil/groundwater (D26–27),
 | 7 | Drainage infrastructure | RQ29–31, J02, J08, J12, J13, J14, coverage gaps |
 | 8 | FloodNet ponding dynamics | RQ42 (depth, duration, rise and recession), J18, J07 |
 | 9 | Reporting bias | RQ43–48, J22, J23 |
-| 10 | Prediction, ablation, SHAP | multi-source vs single-source, RQ28, design-storm hazard |
+| 10 | [Priority grids for a held-out storm](figures/fig10_model.png) | rain-only vs rain + physical features at the same grid budget, observed 311 reports, local SHAP, and terrain and vegetation context |
 | 11 | Exposure, equity, priorities | RQ49–53, J19–J21, J24 |
 
 ## 3. Key findings
@@ -100,6 +100,7 @@ Not used: MRMS radar (D10; costly GRIB processing), soil/groundwater (D26–27),
 
 ### 3.10 Prediction and source contributions (Fig. 10)
 - Task: will a 500 m urban cell produce ≥1 street-flooding report in a given storm? LightGBM was trained on 2010 – Jun 2022 storms (early stopping on a random 20% of those storms) and tested on the 284 later storms (687,564 cell-storms; prevalence 0.87%).
+- Fig. 10 shows the wettest storm by accumulated rainfall in the temporal test set (Sep 28–29, 2023, New York time). Each model selects 243 of 2,421 street cells. The rain-only baseline captured **56 reports in 40 cells** with a fixed random tie-break, and rain plus physical features captured **174 reports in 77 cells**. Of the selected cells, 45 were shared. The rain-only cutoff tied 638 cells, with possible report capture of 0–144 across tie choices. The case uses observed storm features and describes one event.
 - **Multi-source data beat rainfall alone**:
   - Temporal test AP: 0.041 with all sources vs 0.033 rain-only (lift 4.7× vs 3.8×). Static features alone reach only 0.017. The storm-bootstrap CIs overlap widely, because a handful of extreme storms dominate the test period.
   - The clearest gain is in **ranking cells within a storm**: within-storm AUC is 0.53 for rain-only (gauges only resolve 5 zones), 0.66 for rain + physical features and 0.66 for all sources.
@@ -157,6 +158,7 @@ Not used: MRMS radar (D10; costly GRIB processing), soil/groundwater (D26–27),
 ```bash
 uv sync --extra full
 make full          # acquire -> build -> 11 figures (about 1 h, mostly downloads and LightGBM)
+uv run --extra full python -m urban_flooding.figs.fig10_model --storm-case-only  # regenerate the held-out storm map after build
 ```
 Code: `src/urban_flooding/acquire.py` (downloads and provenance in `data/raw/full/manifest.jsonl`), `build.py` (grid, DEM hydrology, static features, storms, panel), `figs/fig01…fig11_*.py` (each writes PNG/PDF/SVG plus tables and `*_stats.json` to `outputs/full/`).
 

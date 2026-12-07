@@ -1,5 +1,7 @@
 """Fig. 10 - Predicting where a storm produces flooding reports: multi-source vs single-source models,
 temporal and spatial-block validation, SHAP attribution, and a design-storm hazard map."""
+import argparse
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -8,7 +10,14 @@ import shap
 from sklearn.metrics import average_precision_score, roc_auc_score, precision_recall_curve
 from scipy import stats
 from .common import *  # noqa
+from .fig10_storm_case import CASE_MODELS, render_storm_case
 from .strat import urban_mask
+
+case_only = False
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--storm-case-only", action="store_true", help="Generate the held-out storm map in docs/figures.")
+    case_only = parser.parse_args().storm_case_only
 
 style()
 SEED = 42
@@ -53,6 +62,12 @@ def fit(cols, trn, val):
           callbacks=[lgb.early_stopping(200, verbose=False)])
     return m
 
+
+if case_only:
+    case_models = {name: fit(sets[name], tr, va) for name in CASE_MODELS}
+    render_storm_case(g, s, te, case_models, sets, seed=SEED)
+    raise SystemExit(0)
+
 def storm_boot_ap(df, p, n=300, seed=0):
     rng = np.random.default_rng(seed); ids = df.eid.values; u = np.unique(ids)
     pos = {e: np.nonzero(ids == e)[0] for e in u}; out = []
@@ -80,6 +95,7 @@ for name, cols in sets.items():
     curves[name] = precision_recall_curve(te.y, p)[:2]; models[name] = (m, cols, p)
     print(name, res[-1])
 res = pd.DataFrame(res); prev = te.y.mean()
+render_storm_case(g, s, te, {name: models[name][0] for name in CASE_MODELS}, sets, seed=SEED)
 
 # spatial-block CV (train+valid period, 5 folds over 5-km blocks) for three key sets
 from sklearn.model_selection import GroupKFold
